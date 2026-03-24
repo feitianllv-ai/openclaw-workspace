@@ -1,0 +1,295 @@
+{
+  "workflows": {
+    "document_generation": {
+      "name": "文档自动生成工作流",
+      "description": "自动生成技术文档和API文档",
+      "version": "1.0.0",
+      "context": {
+        "project_dir": "./",
+        "output_dir": "./docs",
+        "source_files": []
+      },
+      "steps": [
+        {
+          "name": "scan_source",
+          "type": "file_scanner",
+          "config": {
+            "patterns": ["*.py", "*.js", "*.ts", "*.java"],
+            "exclude": ["node_modules/", ".venv/", "__pycache__/"]
+          }
+        },
+        {
+          "name": "extract_comments",
+          "type": "comment_extractor",
+          "depends_on": ["scan_source"],
+          "config": {
+            "extract_docstrings": true,
+            "extract_inline_comments": false
+          }
+        },
+        {
+          "name": "generate_structure",
+          "type": "structure_analyzer",
+          "depends_on": ["extract_comments"],
+          "config": {
+            "analyze_imports": true,
+            "analyze_classes": true,
+            "analyze_functions": true
+          }
+        },
+        {
+          "name": "render_docs",
+          "type": "doc_renderer",
+          "depends_on": ["generate_structure"],
+          "config": {
+            "format": "markdown",
+            "template": "default",
+            "include_toc": true
+          }
+        },
+        {
+          "name": "output_docs",
+          "type": "file_writer",
+          "depends_on": ["render_docs"],
+          "config": {
+            "filename": "API_Documentation.md",
+            "directory": "{{context.output_dir}}"
+          }
+        }
+      ]
+    },
+    "test_automation": {
+      "name": "测试自动化工作流",
+      "description": "自动运行测试并生成报告",
+      "version": "1.0.0",
+      "context": {
+        "test_dir": "./tests",
+        "coverage_threshold": 80,
+        "notify_on_failure": true
+      },
+      "steps": [
+        {
+          "name": "setup_environment",
+          "type": "command",
+          "config": {
+            "command": "pip install -r requirements-dev.txt"
+          }
+        },
+        {
+          "name": "run_unit_tests",
+          "type": "command",
+          "depends_on": ["setup_environment"],
+          "config": {
+            "command": "pytest tests/unit/ -v --junitxml=unit-results.xml"
+          }
+        },
+        {
+          "name": "run_integration_tests",
+          "type": "command",
+          "depends_on": ["setup_environment"],
+          "config": {
+            "command": "pytest tests/integration/ -v --junitxml=integration-results.xml"
+          }
+        },
+        {
+          "name": "run_coverage",
+          "type": "command",
+          "depends_on": ["run_unit_tests"],
+          "config": {
+            "command": "pytest --cov=. --cov-report=html --cov-report=term",
+            "check_threshold": "{{context.coverage_threshold}}"
+          }
+        },
+        {
+          "name": "check_coverage",
+          "type": "coverage_checker",
+          "depends_on": ["run_coverage"],
+          "config": {
+            "threshold": "{{context.coverage_threshold}}",
+            "fail_below_threshold": true
+          }
+        },
+        {
+          "name": "generate_report",
+          "type": "report_generator",
+          "depends_on": ["run_unit_tests", "run_integration_tests", "run_coverage"],
+          "config": {
+            "format": "html",
+            "output": "test-report.html"
+          }
+        },
+        {
+          "name": "notify_failure",
+          "type": "notification",
+          "depends_on": ["check_coverage"],
+          "config": {
+            "condition": "{{context.notify_on_failure}}",
+            "channels": ["email", "slack"],
+            "message": "测试失败或覆盖率不足"
+          }
+        }
+      ]
+    },
+    "data_processing_pipeline": {
+      "name": "数据处理管道工作流",
+      "description": "自动处理、转换和存储数据",
+      "version": "1.0.0",
+      "context": {
+        "input_source": "s3://my-bucket/input/",
+        "output_destination": "s3://my-bucket/output/",
+        "batch_size": 1000
+      },
+      "steps": [
+        {
+          "name": "download_data",
+          "type": "data_downloader",
+          "config": {
+            "source": "{{context.input_source}}",
+            "local_dir": "./temp/input"
+          }
+        },
+        {
+          "name": "validate_data",
+          "type": "data_validator",
+          "depends_on": ["download_data"],
+          "config": {
+            "schema_file": "data_schema.json",
+            "fail_on_invalid": false
+          }
+        },
+        {
+          "name": "transform_data",
+          "type": "data_transformer",
+          "depends_on": ["validate_data"],
+          "config": {
+            "transformations": [
+              {
+                "operation": "map",
+                "field": "timestamp",
+                "function": "parse_datetime"
+              },
+              {
+                "operation": "filter",
+                "condition": "status == 'active'"
+              },
+              {
+                "operation": "aggregate",
+                "group_by": "category",
+                "fields": ["count", "sum"]
+              }
+            ]
+          }
+        },
+        {
+          "name": "enrich_data",
+          "type": "data_enricher",
+          "depends_on": ["transform_data"],
+          "config": {
+            "enrichments": [
+              {
+                "source": "api",
+                "endpoint": "https://api.example.com/lookup",
+                "match_field": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "upload_data",
+          "type": "data_uploader",
+          "depends_on": ["enrich_data"],
+          "config": {
+            "destination": "{{context.output_destination}}",
+            "batch_size": "{{context.batch_size}}",
+            "compression": "gzip"
+          }
+        },
+        {
+          "name": "cleanup",
+          "type": "cleanup",
+          "depends_on": ["upload_data"],
+          "config": {
+            "directories": ["./temp/input", "./temp/output"]
+          }
+        }
+      ]
+    },
+    "monitoring_alerting": {
+      "name": "监控告警工作流",
+      "description": "监控系统指标并发送告警",
+      "version": "1.0.0",
+      "context": {
+        "metrics": ["cpu_usage", "memory_usage", "disk_usage", "response_time"],
+        "thresholds": {
+          "cpu_usage": 80,
+          "memory_usage": 85,
+          "disk_usage": 90,
+          "response_time": 5000
+        },
+        "alert_channels": ["email", "slack"],
+        "check_interval": 300
+      },
+      "steps": [
+        {
+          "name": "collect_metrics",
+          "type": "metrics_collector",
+          "config": {
+            "sources": ["prometheus", "cloudwatch"],
+            "metrics": "{{context.metrics}}",
+            "time_range": "5m"
+          }
+        },
+        {
+          "name": "aggregate_metricsCM",
+          "type": "metrics_aggregator",
+          "depends_on": ["collect_metrics"],
+          "config": {
+            "aggregation": "avg",
+            "window": "5m"
+          }
+        },
+        {
+          "name": "check_thresholds",
+          "type": "threshold_checker",
+          "depends_on": ["aggregate_metrics"],
+          "config": {
+            "thresholds": "{{context.thresholds}}",
+            "severity_mapping": {
+              "warning": 0.9,
+              "critical": 1.0
+            }
+          }
+        },
+        {
+          "name": "send_alert",
+          "type": "alert_sender",
+          "depends_on": ["check_thresholds"],
+          "config": {
+            "channels": "{{context.alert_channels}}",
+            "template": "metric_alert",
+            "include_history": true,
+            "history_points": 10
+          }
+        },
+        {
+          "name": "log_alert",
+          "type": "alert_logger",
+          "depends_on": ["check_thresholds"],
+          "config": {
+            "log_file": "./alerts.log",
+            "format": "json"
+          }
+        },
+        {
+          "name": "schedule_next_check",
+          "type": "scheduler",
+          "depends_on": ["send_alert", "log_alert"],
+          "config": {
+            "interval": "{{context.check_interval}}",
+            "workflow": "monitoring_alerting"
+          }
+        }
+      ]
+    }
+  }
+}

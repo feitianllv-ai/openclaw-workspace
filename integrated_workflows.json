@@ -1,0 +1,360 @@
+{
+  "workflows": [
+    {
+      "id": "subagent-delegation-workflow",
+      "name": "子代理任务委派工作流",
+      "description": "完整的子代理任务流程：创建任务→分配代理→执行→审核→完成",
+      "version": "1.0.0",
+      "trigger": "When you have a task that can be delegated to a subagent with clear acceptance criteria",
+      "variables": {
+        "task_title": "",
+        "task_description": "",
+        "acceptance_criteria": [],
+        "priority": 50,
+        "agent_type": "auto"
+      },
+      "on_failure": "continue",
+      "steps": [
+        {
+          "id": "analyze-task",
+          "name": "任务分析",
+          "description": "分析任务是否适合委派给子代理",
+          "action": "Analyze if task is suitable for subagent delegation",
+          "tool": "task_analyzer",
+          "inputs": {
+            "description": "${task_description}",
+            "acceptance_criteria": "${acceptance_criteria}"
+          }
+        },
+        {
+          "id": "create-subagent-task",
+          "name": "创建子代理任务",
+          "description": "在子代理系统中创建任务",
+          "action": "Create task in subagent system",
+          "tool": "subagent_manager",
+          "inputs": {
+            "action": "create_task",
+            "description": "${task_description}",
+            "acceptance_criteria": "${acceptance_criteria}",
+            "priority": "${priority}"
+          },
+          "depends_on": ["analyze-task"],
+          "condition": "${step_analyze-task_output.suitable} == true"
+        },
+        {
+          "id": "select-agent",
+          "name": "选择子代理",
+          "description": "根据任务类型选择合适的子代理",
+          "action": "Select appropriate subagent for the task",
+          "tool": "subagent_manager",
+          "inputs": {
+            "action": "select_agent",
+            "task_type": "${agent_type}",
+            "capabilities": "${step_analyze-task_output.required_capabilities}"
+          },
+          "depends_on": ["create-subagent-task"]
+        },
+        {
+          "id": "assign-task",
+          "name": "分配任务",
+          "description": "将任务分配给选中的子代理",
+          "action": "Assign task to selected subagent",
+          "tool": "subagent_manager",
+          "inputs": {
+            "action": "assign_task",
+            "task_id": "${step_create-subagent-task_output.task_id}",
+            "agent_id": "${step_select-agent_output.agent_id}"
+          },
+          "depends_on": ["select-agent"]
+        },
+        {
+          "id": "execute-task",
+          "name": "执行任务",
+          "description": "由子代理执行任务",
+          "action": "Execute task via subagent",
+          "tool": "subagent_manager",
+          "inputs": {
+            "action": "execute_task",
+            "task_id": "${step_create-subagent-task_output.task_id}"
+          },
+          "depends_on": ["assign-task"]
+        },
+        {
+          "id": "verify-acceptance",
+          "name": "验收验证",
+          "description": "验证任务是否满足所有验收标准",
+          "action": "Verify task meets all acceptance criteria",
+          "tool": "acceptance_checker",
+          "inputs": {
+            "result": "${step_execute-task_output.result}",
+            "criteria": "${acceptance_criteria}"
+          },
+          "depends_on": ["execute-task"]
+        },
+        {
+          "id": "task-review",
+          "name": "任务审核",
+          "description": "最终审核任务结果",
+          "action": "Final review of task result",
+          "tool": "self_review",
+          "inputs": {
+            "task_id": "${step_create-subagent-task_output.task_id}",
+            "result": "${step_execute-task_output.result}",
+            "acceptance_passed": "${step_verify-acceptance_output.passed}"
+          },
+          "depends_on": ["verify-acceptance"]
+        },
+        {
+          "id": "complete-task",
+          "name": "完成任务",
+          "description": "标记任务完成并通知",
+          "action": "Mark task as complete and notify",
+          "tool": "notification",
+          "inputs": {
+            "message": "任务 '${task_title}' 已完成！\n结果：${step_task-review_output.summary}"
+          },
+          "depends_on": ["task-review"],
+          "condition": "${step_task-review_output.approved} == true"
+        },
+        {
+          "id": "reject-task",
+          "name": "驳回任务",
+          "description": "任务未通过审核，打回重改",
+          "action": "Reject task and send back for rework",
+          "tool": "subagent_manager",
+          "inputs": {
+            "action": "reject_task",
+            "task_id": "${step_create-subagent-task_output.task_id}",
+            "reason": "${step_task-review_output.rejection_reason}"
+          },
+          "depends_on": ["task-review"],
+          "condition": "${step_task-review_output.approved} == false"
+        }
+      ]
+    },
+    {
+      "id": "self-improvement-with-subagents",
+      "name": "带子代理的自我进化工作流",
+      "description": "结合子代理系统的自我进化：识别改进点→委派任务→验证→整合",
+      "version": "1.0.0",
+      "trigger": "When the system identifies areas for improvement that can be delegated to subagents",
+      "variables": {
+        "improvement_area": "",
+        "current_system": "OpenClaw",
+        "urgency": "medium"
+      },
+      "on_failure": "continue",
+      "steps": [
+        {
+          "id": "identify-improvements",
+          "name": "识别改进点",
+          "description": "分析系统运行，识别可以改进的地方",
+          "action": "Analyze system and identify improvement opportunities",
+          "tool": "self_improving_agent",
+          "inputs": {
+            "area": "${improvement_area}",
+            "system": "${current_system}"
+          }
+        },
+        {
+          "id": "prioritize-improvements",
+          "name": "优先级排序",
+          "description": "对改进点进行优先级排序",
+          "action": "Prioritize improvement opportunities",
+          "tool": "priority_sorter",
+          "inputs": {
+            "improvements": "${step_identify-improvements_output.improvements}",
+            "urgency": "${urgency}"
+          },
+          "depends_on": ["identify-improvements"]
+        },
+        {
+          "id": "select-for-delegation",
+          "name": "选择委派任务",
+          "description": "选择适合委派给子代理的改进任务",
+          "action": "Select improvement tasks suitable for subagent delegation",
+          "tool": "task_analyzer",
+          "inputs": {
+            "improvements": "${step_prioritize-improvements_output.prioritized_list}",
+            "delegation_criteria": [
+              "有明确的验收标准",
+              "不需要深度上下文理解",
+              "可以模块化执行"
+            ]
+          },
+          "depends_on": ["prioritize-improvements"]
+        },
+        {
+          "id": "delegate-to-subagent",
+          "name": "委派给子代理",
+          "description": "将选中的改进任务委派给子代理",
+          "action": "Delegate selected improvement tasks to subagents",
+          "tool": "subagent_workflow",
+          "inputs": {
+            "tasks": "${step_select-for-delegation_output.delegable_tasks}"
+          },
+          "depends_on": ["select-for-delegation"]
+        },
+        {
+          "id": "verify-improvements",
+          "name": "验证改进",
+          "description": "验证子代理完成的改进是否有效",
+          "action": "Verify improvements from subagents are effective",
+          "tool": "improvement_verifier",
+          "inputs": {
+            "results": "${step_delegate-to-subagent_output.results}",
+            "original_improvements": "${step_identify-improvements_output.improvements}"
+          },
+          "depends_on": ["delegate-to-subagent"]
+        },
+        {
+          "id": "integrate-improvements",
+          "name": "整合改进",
+          "description": "将验证通过的改进整合到系统中",
+          "action": "Integrate verified improvements into the system",
+          "tool": "system_integrator",
+          "inputs": {
+            "approved_improvements": "${step_verify-improvements_output.approved}"
+          },
+          "depends_on": ["verify-improvements"]
+        },
+        {
+          "id": "learn-from-process",
+          "name": "过程学习",
+          "description": "从整个改进过程中学习",
+          "action": "Learn from the entire improvement process",
+          "tool": "self_improving_agent",
+          "inputs": {
+            "process_log": "Full workflow execution log",
+            "outcome": "${step_integrate-improvements_output.outcome}"
+          },
+          "depends_on": ["integrate-improvements"]
+        },
+        {
+          "id": "report-completion",
+          "name": "报告完成",
+          "description": "生成改进完成报告",
+          "action": "Generate improvement completion report",
+          "tool": "report_generator",
+          "inputs": {
+            "summary": "${step_learn-from-process_output.learnings}",
+            "improvements_made": "${step_integrate-improvements_output.improvements_integrated}"
+          },
+          "depends_on": ["learn-from-process"]
+        }
+      ]
+    },
+    {
+      "id": "multi-agent-collaboration",
+      "name": "多代理协作工作流",
+      "description": "多个子代理协作完成复杂任务：任务分解→并行执行→结果聚合",
+      "version": "1.0.0",
+      "trigger": "When you have a complex task that can be broken down and parallelized across multiple subagents",
+      "variables": {
+        "complex_task": "",
+        "max_agents": 3,
+        "aggregation_strategy": "merge"
+      },
+      "on_failure": "continue",
+      "steps": [
+        {
+          "id": "analyze-complexity",
+          "name": "分析复杂度",
+          "description": "分析任务复杂度和可分解性",
+          "action": "Analyze task complexity and decomposability",
+          "tool": "task_decomposer",
+          "inputs": {
+            "task": "${complex_task}",
+            "max_agents": "${max_agents}"
+          }
+        },
+        {
+          "id": "decompose-task",
+          "name": "任务分解",
+          "description": "将复杂任务分解为多个子任务",
+          "action": "Decompose complex task into subtasks",
+          "tool": "task_decomposer",
+          "inputs": {
+            "task": "${complex_task}",
+            "decomposition_strategy": "${step_analyze-complexity_output.strategy}"
+          },
+          "depends_on": ["analyze-complexity"]
+        },
+        {
+          "id": "assign-to-agents",
+          "name": "分配给代理",
+          "description": "将子任务分配给不同的子代理",
+          "action": "Assign subtasks to different subagents",
+          "tool": "subagent_manager",
+          "inputs": {
+            "action": "assign_multiple",
+            "subtasks": "${step_decompose-task_output.subtasks}",
+            "agent_count": "${max_agents}"
+          },
+          "depends_on": ["decompose-task"]
+        },
+        {
+          "id": "parallel-execution",
+          "name": "并行执行",
+          "description": "多个子代理并行执行子任务",
+          "action": "Execute subtasks in parallel across multiple subagents",
+          "tool": "parallel_executor",
+          "inputs": {
+            "task_assignments": "${step_assign-to-agents_output.assignments}"
+          },
+          "depends_on": ["assign-to-agents"]
+        },
+        {
+          "id": "collect-results",
+          "name": "收集结果",
+          "description": "收集所有子代理的执行结果",
+          "action": "Collect results from all subagents",
+          "tool": "result_collector",
+          "inputs": {
+            "execution_outputs": "${step_parallel-execution_output.results}"
+          },
+          "depends_on": ["parallel-execution"]
+        },
+        {
+          "id": "aggregate-results",
+          "name": "聚合结果",
+          "description": "将多个子任务的结果聚合为最终结果",
+          "action": "Aggregate subtask results into final result",
+          "tool": "result_aggregator",
+          "inputs": {
+            "results": "${step_collect-results_output.results}",
+            "strategy": "${aggregation_strategy}",
+            "original_task": "${complex_task}"
+          },
+          "depends_on": ["collect-results"]
+        },
+        {
+          "id": "quality-check",
+          "name": "质量检查",
+          "description": "检查最终结果的质量和一致性",
+          "action": "Check quality and consistency of final result",
+          "tool": "quality_checker",
+          "inputs": {
+            "result": "${step_aggregate-results_output.final_result}",
+            "original_task": "${complex_task}",
+            "subtask_results": "${step_collect-results_output.results}"
+          },
+          "depends_on": ["aggregate-results"]
+        },
+        {
+          "id": "deliver-final",
+          "name": "交付最终结果",
+          "description": "交付最终聚合结果",
+          "action": "Deliver final aggregated result",
+          "tool": "notification",
+          "inputs": {
+            "message": "多代理协作任务已完成！\n任务：${complex_task}\n\n最终结果：${step_aggregate-results_output.final_result}",
+            "attachments": "${step_collect-results_output.results}"
+          },
+          "depends_on": ["quality-check"],
+          "condition": "${step_quality-check_output.passed} == true"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "monitor_list": [
+    {"name": "Yann LeCun", "username": "@ylecun", "category": "国际AI专家", "priority": "高"},
+    {"name": "Ilya Sutskever", "username": "@ilyasut", "category": "国际AI专家", "priority": "高"},
+    {"name": "Andrej Karpathy", "username": "@karpathy", "category": "国际AI专家", "priority": "高"},
+    {"name": "Ethan Mollick", "username": "@emollick", "category": "国际AI专家", "priority": "中"},
+    {"name": "Jim Fan", "username": "@chuangz", "category": "国际AI专家", "priority": "中"},
+    {"name": "杨廷琨", "username": "@timyang", "category": "中文AI作者", "priority": "高"},
+    {"name": "李笑来", "username": "@xiaolai", "category": "中文AI作者", "priority": "高"},
+    {"name": "陆宇", "username": "@luyu0x", "category": "中文AI作者", "priority": "高"},
+    {"name": "冯大辉", "username": "@dotey", "category": "中文AI作者", "priority": "中"},
+    {"name": "郑晔", "username": "@nieldp", "category": "中文AI作者", "priority": "中"}
+  ],
+  "monitor_schedule": ["10:00", "18:00"],
+  "summary_format": "1. 作者+发布时间\n2. 核心观点摘要\n3. 关键知识点/ actionable insight\n4. 相关链接（如果有）"
+}

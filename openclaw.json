@@ -1,0 +1,14 @@
+{
+  "model": "ollama/codellama",
+  "baseURL": "http://localhost:11434/v1",
+  "apiKey": "ollama",
+  "defaultModel": "ollama/codellama",
+  "thinking": "off",
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "token": "8322616557:AAHC7c7NExRQT0jmTNFglCJtdN1k5bGUuGY",
+      "proxy": "socks5://127.0.0.1:7897"
+    }
+  }
+}

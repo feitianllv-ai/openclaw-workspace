@@ -1,0 +1,357 @@
+{
+  "workflows": [
+    {
+      "id": "content-creation-workflow",
+      "name": "内容创作工作流",
+      "description": "完整的内容创作流程：灵感搜集→大纲制定→内容撰写→优化润色→发布准备",
+      "version": "1.0.0",
+      "trigger": "When you need to create content for a blog, social media, or publication",
+      "variables": {
+        "topic": "",
+        "platform": "xiaohongshu",
+        "tone": "friendly",
+        "target_length": "medium"
+      },
+      "on_failure": "stop",
+      "steps": [
+        {
+          "id": "research-topic",
+          "name": "主题调研",
+          "description": "搜索相关话题和热门内容",
+          "action": "Research the topic and gather trending information",
+          "tool": "web_search",
+          "inputs": {
+            "query": "${topic} 热门内容",
+            "count": 5
+          }
+        },
+        {
+          "id": "create-outline",
+          "name": "创建大纲",
+          "description": "基于调研结果创建内容大纲",
+          "action": "Create content outline based on research",
+          "tool": "ai_completion",
+          "inputs": {
+            "prompt": "基于以下调研结果，为${topic}创建一个内容大纲：${step_research-topic_output}"
+          },
+          "depends_on": ["research-topic"]
+        },
+        {
+          "id": "write-content",
+          "name": "撰写内容",
+          "description": "根据大纲撰写完整内容",
+          "action": "Write complete content based on outline",
+          "tool": "ai_completion",
+          "inputs": {
+            "prompt": "根据以下大纲，为${platform}平台撰写一篇${tone}风格的文章，长度${target_length}：${step_create-outline_output}"
+          },
+          "depends_on": ["create-outline"]
+        },
+        {
+          "id": "optimize-content",
+          "name": "优化润色",
+          "description": "优化内容，提升可读性和吸引力",
+          "action": "Optimize and polish the content",
+          "tool": "ai_completion",
+          "inputs": {
+            "prompt": "优化以下内容，使其更有吸引力和可读性：${step_write-content_output}"
+          },
+          "depends_on": ["write-content"]
+        },
+        {
+          "id": "generate-tags",
+          "name": "生成标签",
+          "description": "为内容生成相关标签和话题",
+          "action": "Generate relevant tags and hashtags",
+          "tool": "ai_completion",
+          "inputs": {
+            "prompt": "为以下内容生成5-10个相关标签：${step_optimize-content_output}"
+          },
+          "depends_on": ["optimize-content"]
+        },
+        {
+          "id": "final-review",
+          "name": "最终审核",
+          "description": "最终检查和准备发布",
+          "action": "Final review and prepare for publishing",
+          "tool": "self-review",
+          "inputs": {
+            "content": "${step_optimize-content_output}",
+            "tags": "${step_generate-tags_output}"
+          },
+          "depends_on": ["generate-tags"]
+        }
+      ]
+    },
+    {
+      "id": "information-gathering-workflow",
+      "name": "信息搜集工作流",
+      "description": "系统化的信息搜集流程：多源搜索→内容提取→去重整理→总结报告",
+      "version": "1.0.0",
+      "trigger": "When you need to gather comprehensive information on a specific topic",
+      "variables": {
+        "query": "",
+        "sources": "web,news,social",
+        "depth": "medium",
+        "output_format": "markdown"
+      },
+      "on_failure": "stop",
+      "steps": [
+        {
+          "id": "web-search",
+          "name": "网页搜索",
+          "description": "在搜索引擎中查找相关信息",
+          "action": "Search the web for relevant information",
+          "tool": "web_search",
+          "inputs": {
+            "query": "${query}",
+            "count": 10
+          }
+        },
+        {
+          "id": "extract-content-1",
+          "name": "提取内容1",
+          "description": "从第一个搜索结果提取详细内容",
+          "action": "Extract detailed content from first search result",
+          "tool": "web_fetch",
+          "inputs": {
+            "url": "${step_web-search_output[0].url}",
+            "extractMode": "markdown"
+          },
+          "depends_on": ["web-search"]
+        },
+        {
+          "id": "extract-content-2",
+          "name": "提取内容2",
+          "description": "从第二个搜索结果提取详细内容",
+          "action": "Extract detailed content from second search result",
+          "tool": "web_fetch",
+          "inputs": {
+            "url": "${step_web-search_output[1].url}",
+            "extractMode": "markdown"
+          },
+          "depends_on": ["web-search"]
+        },
+        {
+          "id": "extract-content-3",
+          "name": "提取内容3",
+          "description": "从第三个搜索结果提取详细内容",
+          "action": "Extract detailed content from third search result",
+          "tool": "web_fetch",
+          "inputs": {
+            "url": "${step_web-search_output[2].url}",
+            "extractMode": "markdown"
+          },
+          "depends_on": ["web-search"]
+        },
+        {
+          "id": "consolidate-info",
+          "name": "整合信息",
+          "description": "整合所有提取的内容，去除重复",
+          "action": "Consolidate and deduplicate all extracted content",
+          "tool": "ai_completion",
+          "inputs": {
+            "prompt": "整合以下信息，去除重复，组织成连贯的内容：\n\n1. ${step_extract-content-1_output}\n\n2. ${step_extract-content-2_output}\n\n3. ${step_extract-content-3_output}"
+          },
+          "depends_on": ["extract-content-1", "extract-content-2", "extract-content-3"]
+        },
+        {
+          "id": "generate-summary",
+          "name": "生成总结",
+          "description": "生成综合性的总结报告",
+          "action": "Generate comprehensive summary report",
+          "tool": "summarize",
+          "inputs": {
+            "content": "${step_consolidate-info_output}",
+            "length": "${depth}"
+          },
+          "depends_on": ["consolidate-info"]
+        },
+        {
+          "id": "format-report",
+          "name": "格式化报告",
+          "description": "将结果格式化为指定格式",
+          "action": "Format the final report",
+          "tool": "format_output",
+          "inputs": {
+            "content": "${step_generate-summary_output}",
+            "format": "${output_format}",
+            "sources": "${step_web-search_output}"
+          },
+          "depends_on": ["generate-summary"]
+        }
+      ]
+    },
+    {
+      "id": "daily-checkin-workflow",
+      "name": "每日签到工作流",
+      "description": "每日例行检查：日历→邮件→待办→天气→状态报告",
+      "version": "1.0.0",
+      "trigger": "Daily morning routine to check calendar, email, tasks, and weather",
+      "variables": {
+        "user_timezone": "Asia/Shanghai",
+        "check_email": true,
+        "check_calendar": true,
+        "check_tasks": true,
+        "check_weather": true
+      },
+      "on_failure": "continue",
+      "steps": [
+        {
+          "id": "check-calendar",
+          "name": "检查日历",
+          "description": "查看今天的日程安排",
+          "action": "Check today's calendar events",
+          "tool": "feishu_calendar",
+          "inputs": {
+            "action": "list_events",
+            "calendar_id": "primary",
+            "days": 1
+          },
+          "condition": "${check_calendar}"
+        },
+        {
+          "id": "check-tasks",
+          "name": "检查待办",
+          "description": "查看待完成的任务",
+          "action": "Check pending tasks",
+          "tool": "feishu_task",
+          "inputs": {
+            "action": "list",
+            "page_size": 20
+          },
+          "condition": "${check_tasks}",
+          "depends_on": ["check-calendar"]
+        },
+        {
+          "id": "check-weather",
+          "name": "检查天气",
+          "description": "查看今天的天气预报",
+          "action": "Check today's weather forecast",
+          "tool": "web_search",
+          "inputs": {
+            "query": "今天天气",
+            "count": 3
+          },
+          "condition": "${check_weather}",
+          "depends_on": ["check-tasks"]
+        },
+        {
+          "id": "generate-report",
+          "name": "生成报告",
+          "description": "生成每日状态报告",
+          "action": "Generate daily status report",
+          "tool": "ai_completion",
+          "inputs": {
+            "prompt": "基于以下信息，生成一个简洁的每日状态报告：\n\n日历：${step_check-calendar_output}\n\n任务：${step_check-tasks_output}\n\n天气：${step_check-weather_output}"
+          },
+          "depends_on": ["check-calendar", "check-tasks", "check-weather"]
+        },
+        {
+          "id": "send-notification",
+          "name": "发送通知",
+          "description": "发送每日报告通知",
+          "action": "Send daily report notification",
+          "tool": "feishu_im_send_message",
+          "inputs": {
+            "receive_id": "user",
+            "msg_type": "text",
+            "content": "${step_generate-report_output}"
+          },
+          "depends_on": ["generate-report"]
+        }
+      ]
+    },
+    {
+      "id": "social-media-publishing-workflow",
+      "name": "社交媒体发布工作流",
+      "description": "多平台社交媒体发布：内容准备→平台适配→定时发布→效果跟踪",
+      "version": "1.0.0",
+      "trigger": "When you need to publish content to multiple social media platforms",
+      "variables": {
+        "content": "",
+        "platforms": "xiaohongshu,wechat,douyin",
+        "scheduled_time": "",
+        "media_files": []
+      },
+      "on_failure": "continue",
+      "steps": [
+        {
+          "id": "prepare-content",
+          "name": "准备内容",
+          "description": "准备和优化发布内容",
+          "action": "Prepare and optimize content for publishing",
+          "tool": "content_optimizer",
+          "inputs": {
+            "content": "${content}",
+            "platforms": "${platforms}"
+          }
+        },
+        {
+          "id": "adapt-xiaohongshu",
+          "name": "适配小红书",
+          "description": "将内容适配到小红书平台",
+          "action": "Adapt content for Xiaohongshu",
+          "tool": "xhs-content-creator",
+          "inputs": {
+            "content": "${step_prepare-content_output}",
+            "platform": "xiaohongshu"
+          },
+          "condition": "'xiaohongshu' in ${platforms}",
+          "depends_on": ["prepare-content"]
+        },
+        {
+          "id": "adapt-wechat",
+          "name": "适配微信",
+          "description": "将内容适配到微信平台",
+          "action": "Adapt content for WeChat",
+          "tool": "content_adapter",
+          "inputs": {
+            "content": "${step_prepare-content_output}",
+            "platform": "wechat"
+          },
+          "condition": "'wechat' in ${platforms}",
+          "depends_on": ["prepare-content"]
+        },
+        {
+          "id": "adapt-douyin",
+          "name": "适配抖音",
+          "description": "将内容适配到抖音平台",
+          "action": "Adapt content for Douyin",
+          "tool": "content_adapter",
+          "inputs": {
+            "content": "${step_prepare-content_output}",
+            "platform": "douyin"
+          },
+          "condition": "'douyin' in ${platforms}",
+          "depends_on": ["prepare-content"]
+        },
+        {
+          "id": "schedule-posts",
+          "name": "定时发布",
+          "description": "设置定时发布任务",
+          "action": "Schedule posts for publishing",
+          "tool": "workflow_triggers",
+          "inputs": {
+            "scheduled_time": "${scheduled_time}",
+            "xiaohongshu_content": "${step_adapt-xiaohongshu_output}",
+            "wechat_content": "${step_adapt-wechat_output}",
+            "douyin_content": "${step_adapt-douyin_output}"
+          },
+          "depends_on": ["adapt-xiaohongshu", "adapt-wechat", "adapt-douyin"]
+        },
+        {
+          "id": "confirm-setup",
+          "name": "确认设置",
+          "description": "确认发布设置完成",
+          "action": "Confirm publishing setup is complete",
+          "tool": "notification",
+          "inputs": {
+            "message": "发布任务已设置完成！将于${scheduled_time}发布到${platforms}"
+          },
+          "depends_on": ["schedule-posts"]
+        }
+      ]
+    }
+  ]
+}

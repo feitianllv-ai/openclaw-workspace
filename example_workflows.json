@@ -1,0 +1,168 @@
+{
+  "workflows": [
+    {
+      "id": "content-summarize-workflow",
+      "name": "Content Summarization Workflow",
+      "description": "Extract content from URL and generate summary",
+      "version": "1.0.0",
+      "trigger": "When a URL is provided and summary is requested",
+      "variables": {
+        "target_url": "",
+        "summary_length": "medium",
+        "model": "google/gemini-3-flash-preview"
+      },
+      "on_failure": "stop",
+      "steps": [
+        {
+          "id": "extract-content",
+          "name": "Extract Content",
+          "description": "Extract readable content from URL",
+          "action": "Extract content from ${target_url}",
+          "tool": "web_fetch",
+          "inputs": {
+            "url": "${target_url}",
+            "extractMode": "markdown"
+          }
+        },
+        {
+          "id": "generate-summary",
+          "name": "Generate Summary",
+          "description": "Generate summary from extracted content",
+          "action": "Summarize the extracted content",
+          "tool": "summarize",
+          "inputs": {
+            "content": "${step_extract-content_output}",
+            "length": "${summary_length}",
+            "model": "${model}"
+          },
+          "depends_on": ["extract-content"]
+        }
+      ]
+    },
+    {
+      "id": "browser-form-workflow",
+      "name": "Browser Form Submission",
+      "description": "Navigate to form page, fill and submit",
+      "version": "1.0.0",
+      "trigger": "When you need to fill and submit a web form programmatically",
+      "variables": {
+        "form_url": "",
+        "form_data": {}
+      },
+      "on_failure": "stop",
+      "steps": [
+        {
+          "id": "navigate",
+          "name": "Navigate to Form",
+          "description": "Open the form page",
+          "action": "Navigate to ${form_url}",
+          "tool": "agent-browser",
+          "inputs": {
+            "command": "open ${form_url}"
+          }
+        },
+        {
+          "id": "snapshot",
+          "name": "Get Form Elements",
+          "description": "Snapshot the page to get interactive elements",
+          "action": "Get interactive elements",
+          "tool": "agent-browser",
+          "inputs": {
+            "command": "snapshot -i"
+          },
+          "depends_on": ["navigate"]
+        },
+        {
+          "id": "fill-form",
+          "name": "Fill Form Fields",
+          "description": "Fill the form fields with provided data",
+          "action": "Fill form with data",
+          "tool": "agent-browser",
+          "inputs": {
+            "form_data": "${form_data}"
+          },
+          "depends_on": ["snapshot"]
+        },
+        {
+          "id": "submit-form",
+          "name": "Submit Form",
+          "description": "Click the submit button",
+          "action": "Submit the form",
+          "tool": "agent-browser",
+          "inputs": {
+            "command": "click @submit"
+          },
+          "depends_on": ["fill-form"]
+        },
+        {
+          "id": "wait-result",
+          "name": "Wait for Result",
+          "description": "Wait for the page to load after submission",
+          "action": "Wait for result",
+          "tool": "agent-browser",
+          "inputs": {
+            "command": "wait --load networkidle"
+          },
+          "depends_on": ["submit-form"]
+        }
+      ]
+    },
+    {
+      "id": "self-reflection-workflow",
+      "name": "Self-Reflection Check",
+      "description": "Evaluate work after completing significant tasks",
+      "version": "1.0.0",
+      "trigger": "After completing a multi-step task, receiving feedback, or fixing a bug",
+      "variables": {
+        "task_type": "",
+        "task_description": ""
+      },
+      "on_failure": "continue",
+      "steps": [
+        {
+          "id": "check-expectations",
+          "name": "Check Expectations",
+          "description": "Did it meet expectations? Compare outcome vs intent",
+          "action": "Evaluate if work met expectations",
+          "tool": "self-reflection",
+          "inputs": {
+            "question": "Did it meet expectations? Compare outcome vs intent"
+          }
+        },
+        {
+          "id": "identify-improvements",
+          "name": "Identify Improvements",
+          "description": "What could be better? Identify improvements for next time",
+          "action": "Identify areas for improvement",
+          "tool": "self-reflection",
+          "inputs": {
+            "question": "What could be better? Identify improvements for next time"
+          },
+          "depends_on": ["check-expectations"]
+        },
+        {
+          "id": "check-patterns",
+          "name": "Check for Patterns",
+          "description": "Is this a pattern? If yes, log to corrections.md",
+          "action": "Check if this is a recurring pattern",
+          "tool": "self-reflection",
+          "inputs": {
+            "question": "Is this a pattern? If yes, log to corrections.md"
+          },
+          "depends_on": ["identify-improvements"]
+        },
+        {
+          "id": "log-reflection",
+          "name": "Log Reflection",
+          "description": "Log the reflection to memory",
+          "action": "Log reflection",
+          "tool": "memory",
+          "inputs": {
+            "format": "CONTEXT: ${task_type}\nREFLECTION: ${step_identify-improvements_output}\nLESSON: What to do differently next time"
+          },
+          "depends_on": ["check-patterns"]
+        }
+      ]
+    }
+  ]
+}

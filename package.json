@@ -1,0 +1,22 @@
+{
+  "name": "self-improvement",
+  "version": "1.0.0",
+  "description": "Self improvement automation",
+  "scripts": {
+    "audit": "npm audit",
+    "audit:fix": "npm audit fix",
+    "study": "powershell -File D:\\self-improvement\\daily-study-with-optimization.ps1",
+    "view-optimizations": "powershell -File D:\\self-improvement\\view-optimizations.ps1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/feitianllv/openclaw-workspace.git"
+  },
+  "keywords": [
+    "automation",
+    "security",
+    "optimization"
+  ],
+  "author": "龙虾执行器",
+  "license": "MIT"
+}

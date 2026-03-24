@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skill Metadata Standard",
+  "description": "OpenClaw技能元数据标准 v1.0",
+  "type": "object",
+  "required": ["name", "version", "description", "author"],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "技能名称（英文，kebab-case）"
+    },
+    "version": {
+      "type": "string",
+      "description": "语义化版本号（如 1.0.0）"
+    },
+    "description": {
+      "type": "string",
+      "description": "技能简短描述（一句话）"
+    },
+    "longDescription": {
+      "type": "string",
+      "description": "技能详细描述"
+    },
+    "author": {
+      "type": "string",
+      "description": "作者名称"
+    },
+    "homepage": {
+      "type": "string",
+      "format": "uri",
+      "description": "技能主页URL"
+    },
+    "repository": {
+      "type": "string",
+      "format": "uri",
+      "description": "代码仓库URL"
+    },
+    "license": {
+      "type": "string",
+      "description": "开源许可证"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "关键词标签，用于技能搜索和分类"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["automation", "content", "data", "productivity", "social", "tools", "other"]
+      },
+      "description": "技能分类"
+    },
+    "emoji": {
+      "type": "string",
+      "description": "技能图标emoji"
+    },
+    "readWhen": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "触发使用此技能的场景描述"
+    },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "bins": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "需要的CLI二进制文件"
+        },
+        "pythonPackages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "需要的Python包"
+        },
+        "npmPackages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "需要的npm包"
+        },
+        "envVars": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "需要的环境变量"
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "依赖的其他技能"
+        }
+      },
+      "description": "技能依赖项"
+    },
+    "install": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "label"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "安装方法唯一标识"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["brew", "npm", "pip", "git", "script", "manual"],
+            "description": "安装类型"
+          },
+          "label": {
+            "type": "string",
+            "description": "安装选项显示标签"
+          },
+          "formula": {
+            "type": "string",
+            "description": "brew formula名称（kind=brew时使用）"
+          },
+          "package": {
+            "type": "string",
+            "description": "npm/pip包名称（kind=npm/pip时使用）"
+          },
+          "repo": {
+            "type": "string",
+            "description": "git仓库URL（kind=git时使用）"
+          },
+          "script": {
+            "type": "string",
+            "description": "安装脚本命令（kind=script时使用）"
+          },
+          "bins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "安装后提供的二进制文件"
+          },
+          "instructions": {
+            "type": "string",
+            "description": "手动安装说明（kind=manual时使用）"
+          }
+        }
+      },
+      "description": "安装方法列表"
+    },
+    "tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工具名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "工具功能描述"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "工具匹配模式（如 Bash(skill-name:*)）"
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "使用示例"
+          }
+        }
+      },
+      "description": "技能提供的工具列表"
+    },
+    "workflows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "steps"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "工作流名称"
+          },
+          "description": {
+            "type": "string",
+            "description": "工作流功能描述"
+          },
+          "trigger": {
+            "type": "string",
+            "description": "触发条件描述"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["action"],
+              "properties": {
+                "action": {
+                  "type": "string",
+                  "description": "步骤动作描述"
+                },
+                "tool": {
+                  "type": "string",
+                  "description": "使用的工具"
+                },
+                "inputs": {
+                  "type": "object",
+                  "description": "输入参数"
+                },
+                "outputs": {
+                  "type": "object",
+                  "description": "输出参数"
+                }
+              }
+            },
+            "description": "工作流步骤"
+          }
+        }
+      },
+      "description": "预定义工作流模板"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 50,
+      "description": "加载优先级（数字越大优先级越高）"
+    },
+    "lazyLoad": {
+      "type": "boolean",
+      "default": true,
+      "description": "是否按需加载（true=按需，false=启动时加载）"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "是否启用"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "创建时间"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "更新时间"
+    }
+  }
+}

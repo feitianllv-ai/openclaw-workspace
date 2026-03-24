@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "skills": {
+    "openclaw-backup": {
+      "version": "1.0.0",
+      "installedAt": 1773203901908
+    },
+    "smart-memory": {
+      "version": "2.5.0",
+      "installedAt": 1774073740156
+    },
+    "cron": {
+      "version": "1.0.0",
+      "installedAt": 1774074092402
+    },
+    "bird-twitter": {
+      "version": "1.0.0",
+      "installedAt": 1774074151264
+    },
+    "clean-code-review": {
+      "version": "1.0.0",
+      "installedAt": 1774074211825
+    }
+  }
+}
